@@ -1,0 +1,41 @@
+export const Colors = {
+  border: '#E0E0E0',
+  white: '#FFFFFF',
+  placeholder: '#999',
+  text: '#111111',
+  green: '#4CAF50',
+  grayColor: 'rgba(255,255,255,0.3)',
+  red: '#ff4444',
+  placeholderColor: '#999',
+  overlayColor: 'rgba(0,0,0,0.3)',
+  miniPlayerBackground: '#1A2C2C',
+  gray: '#bbb',
+  blackDark: '#001A1A',
+  lightGray: '#ccc',
+  separatorColor: '#333',
+  lightBlack: '#1A1A1A',
+  modalOverlayColor: 'rgba(0,0,0,0.6)',
+  chocoColor: 'rgba(255,255,255,0.02)',
+  chocoLight: 'rgba(60, 42, 33, 0.7)',
+  sky: {
+    10: '#3498db',
+    11: '#54a0ff',
+    12: '#4ECDC4',
+  },
+  black: {
+    10: 'rgba(0,0,0,0.7)',
+    11: '#1e272e',
+    12: '#0f171e',
+    13: '#aaa',
+    14: '#000000',
+  },
+  orange: {
+    10: '#ff9f43',
+  },
+  greenColor: {
+    10: '#1dd1a1',
+  },
+  yellow: {
+    10: '#f4b800',
+  },
+};
