@@ -182,7 +182,7 @@
 // };
 
 // export default WorkDetailsScreen;
-import React, {useState, useCallback, useEffect} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 
 import {
   View,
@@ -201,7 +201,8 @@ import {Colors} from '../../common/theme/colors';
 import {styles} from './styles';
 import {supabase} from '../../config/supabase';
 import {useBackHandler} from '../../common/hooks/useBackHandler';
-
+import RNFS from 'react-native-fs';
+import {generatePDF} from 'react-native-html-to-pdf';
 const WorkDetailsScreen = ({route, navigation}: any) => {
   const data = route?.params?.item;
 
@@ -283,47 +284,216 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
     }
   };
 
-  const shareWhatsApp = async () => {
-    console.log('ggdfgdfgdf', data);
+  const downloadImage = async imageUrl => {
+    console.log('DOWNLOADING =>', imageUrl);
 
+    const fileName = `${Date.now()}.jpg`;
+    const localPath = `${RNFS.CachesDirectoryPath}/${fileName}`;
+
+    await RNFS.downloadFile({
+      fromUrl: imageUrl,
+      toFile: localPath,
+    }).promise;
+
+    return `file://${localPath}`;
+  };
+
+  const shareWhatsApp = async () => {
     try {
       const designs = await fetchDesignPhoto();
       const sareeQty = Number(data?.sarees?.quantity || 0);
 
       let grandTotal = 0;
 
-      let message = `
-👗 Saree : ${data?.sarees?.name}
-📦 Saree Qty : ${sareeQty}
-📌 Status : ${status}
-👤 Worker: ${data?.workers?.name}
-`;
-      designs?.forEach((item, index) => {
+      const sareeImage = await downloadImage(data?.sarees?.image);
+      let designHtml = '';
+
+      for (let i = 0; i < designs.length; i++) {
+        const item = designs[i];
+
         const designQty = Number(item.design_qty || 0);
         const total = designQty * sareeQty;
+
         grandTotal += total;
-        message += `
-📦 Design Qty : ${designQty}
-🖼 Image : ${item.images || ''}
-🧮 Total :  ${total}
+
+        let images = [];
+
+        try {
+          images =
+            typeof item.images === 'string'
+              ? JSON.parse(item.images)
+              : item.images || [];
+        } catch {
+          images = [];
+        }
+
+        const firstImage = images[0] ? await downloadImage(images[0]) : '';
+
+        designHtml += `
+    <div
+      style="
+        display:flex;
+        align-items:center;
+        margin-top:20px;
+        margin-bottom:20px;
+      "
+    >
+      ${
+        firstImage
+          ? `
+          <img
+            src="${firstImage}"
+            width="300"
+            height="300"
+            style="margin-right:15px;"
+          />
+        `
+          : ''
+      }
+
+      <div>
+        <p> =  ${designQty}</p>
+        <p><b>Total :</b>  ${total}</p>
+      </div>
+    </div>
+  `;
+      }
+
+      const html = `
+<html>
+<body style="padding:20px;font-family:Arial">
+
+  <div style="display:flex;align-items:center;margin-bottom:20px;">
+    <img
+      src="${sareeImage}"
+      width="300"
+      height="300"
+      style="margin-right:20px;"
+    />
+
+    <div>
+      <p> =  ${sareeQty}</p>
+    </div>
+  </div>
+
+  <hr/>
+
+  ${designHtml}
+
+  <hr/>
+
+  <h2>Grand Total : ${grandTotal}</h2>
+
+</body>
+</html>
 `;
+
+      const pdf = await generatePDF({
+        html,
+        fileName: `saree_assignment_${Date.now()}`,
+        directory: 'Documents',
       });
-      message += `
-🔥 Grand Total Buta : ${grandTotal}
-`;
-      const imageUrls = [
-        data?.sarees?.image,
-        ...designs.filter(item => item.images).map(item => item.images),
-      ];
-      await Share.open({
-        title: 'Saree Work Details',
-        message,
-        urls: imageUrls,
-      });
+
+      console.log('PDF =>', pdf);
+
+      if (!pdf?.filePath) {
+        throw new Error('PDF generation failed');
+      }
+
+      console.log('PDF PATH =>', pdf.filePath);
+
+      const exists = await RNFS.exists(pdf.filePath);
+
+      console.log('PDF EXISTS =>', exists);
+
+      try {
+        const sharePath = `${RNFS.CachesDirectoryPath}/saree_assignment.pdf`;
+
+        await RNFS.copyFile(pdf.filePath, sharePath);
+
+        await Share.open({
+          url: `file://${sharePath}`,
+          type: 'application/pdf',
+        });
+      } catch (e) {
+        console.log('SHARE ERROR FULL =>', JSON.stringify(e, null, 2));
+        console.log(e);
+      }
     } catch (error) {
-      console.log('SHARE ERROR => ', error);
+      console.log('PDF SHARE ERROR => ', error);
     }
   };
+  // const shareWhatsApp = async () => {
+  //   // const imageUrls = [
+  //   //   data?.sarees?.image,
+  //   //   ...designs.flatMap(item => {
+  //   //     try {
+  //   //       return JSON.parse(item.images || '[]');
+  //   //     } catch {
+  //   //       return [];
+  //   //     }
+  //   //   }),
+  //   // ];
+  //   // console.log(imageUrls);
+
+  //   // const localImages = await Promise.all(imageUrls.map(downloadImage));
+
+  //   // console.log(localImages);
+
+  //   try {
+  //     const designs = await fetchDesignPhoto();
+  //     const sareeQty = Number(data?.sarees?.quantity || 0);
+
+  //     let grandTotal = 0;
+
+  //     let message = `
+  //   👗 Saree : ${data?.sarees?.name}
+  //   📦 Saree Qty : ${sareeQty}
+  //   📌 Status : ${status}
+  //   👤 Worker: ${data?.workers?.name}
+  //   `;
+  //     designs?.forEach((item, index) => {
+  //       const designQty = Number(item.design_qty || 0);
+  //       const total = designQty * sareeQty;
+  //       grandTotal += total;
+  //       message += `
+  //   📦 Design Qty : ${designQty}
+  //   🖼 Design Image : Design ${index + 1}
+  //   🧮 Total : ${designQty} * ${sareeQty} = ${total}
+  //   `;
+  //     });
+  //     message += `
+  //   🔥 Grand Total Buta : ${grandTotal}
+  //   `;
+  //     const imageUrls = [
+  //       data?.sarees?.image,
+  //       ...designs.flatMap(item => {
+  //         try {
+  //           const imgs =
+  //             typeof item.images === 'string'
+  //               ? JSON.parse(item.images)
+  //               : item.images;
+
+  //           return Array.isArray(imgs) ? imgs : [imgs];
+  //         } catch {
+  //           return [];
+  //         }
+  //       }),
+  //     ].filter(Boolean);
+
+  //     console.log('IMAGE URLS =>', imageUrls);
+  //     const localImages = await Promise.all(
+  //       imageUrls.map(url => downloadImage(url)),
+  //     );
+  //     await Share.open({
+  //       message,
+  //       urls: localImages,
+  //       type: 'image/*',
+  //     });
+  //   } catch (error) {
+  //     console.log('SHARE ERROR => ', error);
+  //   }
+  // };
 
   const deleteAssignment = async () => {
     try {
@@ -362,6 +532,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
     }
   };
 
+  const viewRef = useRef(null);
   return (
     <View style={styles.container}>
       <StatusBar backgroundColor={Colors.black[14]} barStyle="light-content" />
@@ -385,7 +556,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
         }>
         <Image source={{uri: data?.sarees?.image}} style={styles.image} />
 
-        <View style={styles.content}>
+        <View ref={viewRef} collapsable={false} style={styles.content}>
           <Text style={styles.saree}>{data?.sarees?.name}</Text>
 
           {/* <Text style={styles.detail}>
@@ -396,8 +567,6 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
 
           <Text style={styles.detail}>Saree Qty : {data?.saree_qty}</Text>
           {designs?.map((item: any, index) => {
-            console.log('sdsda', item);
-
             const total =
               Number(item.design_qty || 0) * Number(data?.saree_qty || 0);
 
