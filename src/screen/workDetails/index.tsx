@@ -209,21 +209,19 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
   const [status, setStatus] = useState(data?.status);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [designs, setDesigns] = useState([]);
+  const [designs, setDesigns] = useState<any[]>([]);
   const [grandTotal, setGrandTotal] = useState(0);
-  useEffect(() => {
-    fetchDesigns();
-    return () => {};
-  }, []);
 
-  const fetchDesigns = async () => {
+  const fetchDesigns = useCallback(async () => {
     try {
       const {data: designData, error} = await supabase
         .from('designs')
         .select('*')
         .eq('saree_id', data.saree_id);
 
-      if (error) return;
+      if (error) {
+        return;
+      }
 
       setDesigns(designData || []);
 
@@ -239,7 +237,11 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
     } catch (err) {
       console.log(err);
     }
-  };
+  }, [data?.saree_id, data?.saree_qty]);
+
+  useEffect(() => {
+    fetchDesigns();
+  }, [fetchDesigns]);
 
   useBackHandler(() => {
     navigation.navigate('WorkListScreen');
@@ -266,16 +268,18 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [data.id]);
 
-  const fetchDesignPhoto = async () => {
+  const fetchDesignPhoto = async (): Promise<any[]> => {
     try {
       const {data: designData, error} = await supabase
         .from('designs')
         .select('*')
         .eq('saree_id', data.saree_id);
 
-      if (error) return [];
+      if (error) {
+        return [];
+      }
 
       return designData || [];
     } catch (err) {
@@ -284,7 +288,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
     }
   };
 
-  const downloadImage = async imageUrl => {
+  const downloadImage = async (imageUrl: string) => {
     console.log('DOWNLOADING =>', imageUrl);
 
     const fileName = `${Date.now()}.jpg`;
@@ -300,24 +304,22 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
 
   const shareWhatsApp = async () => {
     try {
-      const designs = await fetchDesignPhoto();
-      const sareeQty = Number(data?.sarees?.quantity || 0);
+      const designList = await fetchDesignPhoto();
+      const sareeQty = Number(data?.saree_qty || data?.sarees?.quantity || 0);
+      const workerName = data?.workers?.name || data?.worker_name || 'Unknown Worker';
+      const sareeName = data?.sarees?.name || data?.saree_name || 'Unknown Saree';
+      const statusLabel = status || data?.status || 'Pending';
 
-      let grandTotal = 0;
-
-      const sareeImage = await downloadImage(data?.sarees?.image);
+      let pdfGrandTotal = 0;
       let designHtml = '';
 
-      for (let i = 0; i < designs.length; i++) {
-        const item = designs[i];
-
+      for (let i = 0; i < designList.length; i++) {
+        const item = designList[i];
         const designQty = Number(item.design_qty || 0);
         const total = designQty * sareeQty;
-
-        grandTotal += total;
+        pdfGrandTotal += total;
 
         let images = [];
-
         try {
           images =
             typeof item.images === 'string'
@@ -330,61 +332,60 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
         const firstImage = images[0] ? await downloadImage(images[0]) : '';
 
         designHtml += `
-    <div
-      style="
-        display:flex;
-        align-items:center;
-        margin-top:20px;
-        margin-bottom:20px;
-      "
-    >
+    <div style="display:flex; align-items:center; margin-bottom:24px;">
       ${
         firstImage
           ? `
-          <img
-            src="${firstImage}"
-            width="300"
-            height="300"
-            style="margin-right:15px;"
-          />
-        `
+        <img
+          src="${firstImage}"
+          width="220"
+          style="border-radius:16px; margin-right:16px;"
+        />
+      `
           : ''
       }
-
       <div>
-        <p> =  ${designQty}</p>
-        <p><b>Total :</b>  ${total}</p>
+        <p style="margin:0 0 8px 0; font-size:16px;"><strong>Design:</strong> ${item.design_name || `Design ${i + 1}`}</p>
+        <p style="margin:0 0 4px 0;">Design Qty: ${designQty}</p>
+        <p style="margin:0;">Total Buta: ${total}</p>
       </div>
     </div>
   `;
       }
 
+      const sareeImage = data?.sarees?.image ? await downloadImage(data?.sarees?.image) : '';
       const html = `
 <html>
-<body style="padding:20px;font-family:Arial">
+  <body style="padding:24px; font-family:Arial, Helvetica, sans-serif; color:#1A1A1A;">
+    <h1 style="margin-bottom:16px;">Saree Work Report</h1>
 
-  <div style="display:flex;align-items:center;margin-bottom:20px;">
-    <img
-      src="${sareeImage}"
-      width="300"
-      height="300"
-      style="margin-right:20px;"
-    />
-
-    <div>
-      <p> =  ${sareeQty}</p>
+    <div style="margin-bottom:18px;">
+      <p style="margin:0 0 8px 0;"><strong>Worker:</strong> ${workerName}</p>
+      <p style="margin:0 0 8px 0;"><strong>Status:</strong> ${statusLabel}</p>
+      <p style="margin:0 0 8px 0;"><strong>Saree:</strong> ${sareeName}</p>
+      <p style="margin:0 0 8px 0;"><strong>Saree Qty:</strong> ${sareeQty}</p>
     </div>
-  </div>
 
-  <hr/>
+    ${
+      sareeImage
+        ? `
+      <div style="text-align:center; margin-bottom:24px;">
+        <img src="${sareeImage}" width="320" style="border-radius:20px;" />
+        <p style="margin:10px 0 0 0; font-size:14px;color:#555;">Saree Image</p>
+      </div>
+    `
+        : ''
+    }
 
-  ${designHtml}
+    <hr style="margin:24px 0; border:none; border-top:1px solid #DDD;" />
 
-  <hr/>
+    <h2 style="margin-bottom:14px;">Design Details</h2>
+    ${designHtml || '<p style="margin:0;color:#555;">No design details available.</p>'}
 
-  <h2>Grand Total : ${grandTotal}</h2>
+    <hr style="margin:24px 0; border:none; border-top:1px solid #DDD;" />
 
-</body>
+    <h2 style="margin-bottom:8px;">Grand Total Buta: ${pdfGrandTotal}</h2>
+  </body>
 </html>
 `;
 
@@ -394,33 +395,21 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
         directory: 'Documents',
       });
 
-      console.log('PDF =>', pdf);
-
       if (!pdf?.filePath) {
         throw new Error('PDF generation failed');
       }
 
-      console.log('PDF PATH =>', pdf.filePath);
+      const sharePath = `${RNFS.CachesDirectoryPath}/saree_assignment.pdf`;
+      await RNFS.copyFile(pdf.filePath, sharePath);
 
-      const exists = await RNFS.exists(pdf.filePath);
-
-      console.log('PDF EXISTS =>', exists);
-
-      try {
-        const sharePath = `${RNFS.CachesDirectoryPath}/saree_assignment.pdf`;
-
-        await RNFS.copyFile(pdf.filePath, sharePath);
-
-        await Share.open({
-          url: `file://${sharePath}`,
-          type: 'application/pdf',
-        });
-      } catch (e) {
-        console.log('SHARE ERROR FULL =>', JSON.stringify(e, null, 2));
-        console.log(e);
-      }
+      await Share.open({
+        url: `file://${sharePath}`,
+        type: 'application/pdf',
+        title: 'Saree Work Report',
+      });
     } catch (error) {
       console.log('PDF SHARE ERROR => ', error);
+      Alert.alert('Unable to generate PDF', 'Please try again.');
     }
   };
   // const shareWhatsApp = async () => {
@@ -545,7 +534,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
         <ActivityIndicator
           size="large"
           color={Colors.black[14]}
-          style={{marginTop: 20}}
+          style={styles.reportLoading}
         />
       )}
 
@@ -571,22 +560,12 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
               Number(item.design_qty || 0) * Number(data?.saree_qty || 0);
 
             return (
-              <View
-                key={index}
-                style={{
-                  marginTop: 10,
-                  padding: 10,
-                  borderWidth: 1,
-                  borderColor: '#ddd',
-                  borderRadius: 8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}>
+              <View key={index} style={styles.designCard}>
                 <Image
                   source={{uri: JSON.parse(item.images)[0]}}
-                  style={{width: 100, height: 100, borderRadius: 8}}
+                  style={styles.designImage}
                 />
-                <View style={{marginLeft: 15, flex: 1}}>
+                <View style={styles.designMeta}>
                   <Text style={styles.detail}>
                     Design Qty : {item.design_qty}
                   </Text>
@@ -597,13 +576,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
             );
           })}
 
-          <Text
-            style={[
-              styles.detail,
-              {
-                marginTop: 15,
-              },
-            ]}>
+          <Text style={[styles.detail, styles.totalText]}>
             Grand Total Buta : {grandTotal}
           </Text>
           {/* <Text style={styles.detail}>Total Buta : {data?.total_buta}</Text> */}
@@ -611,9 +584,7 @@ const WorkDetailsScreen = ({route, navigation}: any) => {
           <View
             style={[
               styles.statusContainer,
-              {
-                backgroundColor: status === 'Pending' ? '#E67E22' : '#27AE60',
-              },
+              status === 'Pending' ? styles.pendingStatus : styles.completedStatus,
             ]}>
             <Text style={styles.statusText}>{status}</Text>
           </View>

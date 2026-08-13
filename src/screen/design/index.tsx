@@ -315,7 +315,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-
+import Share from 'react-native-share';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 
 import {Colors} from '../../common/theme/colors';
@@ -324,7 +324,8 @@ import {styles} from './styles';
 import {supabase} from '../../config/supabase';
 import {useBackHandler} from '../../common/hooks/useBackHandler';
 import {fonts} from '../../common/theme/fonts';
-
+import RNFS from 'react-native-fs';
+import {generatePDF} from 'react-native-html-to-pdf';
 const DesignMasterScreen = ({route, navigation}: any) => {
   const saree = route?.params?.saree;
   const [designQty, setDesignQty] = useState('');
@@ -464,7 +465,12 @@ const DesignMasterScreen = ({route, navigation}: any) => {
         Alert.alert('Select Images');
         return;
       }
+      const qty = Number(designQty);
 
+      if (!Number.isInteger(qty)) {
+        Alert.alert('Please enter a whole number only');
+        return;
+      }
       setLoading(true);
 
       const imageUrls = await uploadMultipleImages();
@@ -556,6 +562,126 @@ const DesignMasterScreen = ({route, navigation}: any) => {
       </View>
     );
   };
+
+  const downloadImage = async (imageUrl: string) => {
+    console.log('DOWNLOADING =>', imageUrl);
+
+    const fileName = `${Date.now()}.jpg`;
+    const localPath = `${RNFS.CachesDirectoryPath}/${fileName}`;
+
+    await RNFS.downloadFile({
+      fromUrl: imageUrl,
+      toFile: localPath,
+    }).promise;
+
+    return `file://${localPath}`;
+  };
+
+  const shareWhatsApp = async () => {
+    console.log('sareee', saree);
+
+    try {
+      const sareeName = saree?.name;
+      const sareeQty = Number(saree?.quantity || 0);
+
+      let pdfGrandTotal = 0;
+      let designHtml = '';
+
+      for (let i = 0; i < designList.length; i++) {
+        const item = designList[i];
+        const designQty = Number(item.design_qty || 0);
+        const total = designQty * sareeQty;
+        pdfGrandTotal += total;
+
+        let images = [];
+        try {
+          images =
+            typeof item.images === 'string'
+              ? JSON.parse(item.images)
+              : item.images || [];
+        } catch {
+          images = [];
+        }
+
+        const firstImage = images[0] ? await downloadImage(images[0]) : '';
+
+        designHtml += `
+    <div style="display:flex; align-items:center; margin-bottom:16px;">
+      ${
+        firstImage
+          ? `
+        <img
+          src="${firstImage}"
+          width="200"
+          style="border-radius:16px; margin-right:16px;"
+        />
+      `
+          : ''
+      }
+      <div>
+        <p style="margin:0 0 4px 0;">Qty: ${designQty}</p>
+        <p style="margin:0;">Total: ${total}</p>
+      </div>
+    </div>
+  `;
+      }
+
+      const sareeImage = saree?.image ? await downloadImage(saree.image) : '';
+      const html = `
+<html>
+  <body style="padding:24px; font-family:Arial, Helvetica, sans-serif; color:#1A1A1A;">
+    <div style="margin-bottom:18px;">
+      <p style="margin:0 0 8px 0;"><strong>${sareeName}:</strong> ${sareeQty}</p>
+    </div>
+
+    ${
+      sareeImage
+        ? `
+      <div margin-bottom:24px;">
+        <img src="${sareeImage}" width="280" style="border-radius:20px;" />
+      </div>
+    `
+        : ''
+    }
+
+    <hr style="margin:24px 0; border:none; border-top:1px solid #DDD;" />
+
+  
+    ${
+      designHtml ||
+      '<p style="margin:0;color:#555;">No design details available.</p>'
+    }
+
+ <hr style="margin:24px 0; border:none; border-top:1px solid #DDD;" />
+    <h2 style="margin-bottom:8px; ">Total All Buta: ${pdfGrandTotal}</h2>
+  </body>
+</html>
+`;
+
+      const pdf = await generatePDF({
+        html,
+        fileName: `saree_assignment_${Date.now()}`,
+        directory: 'Documents',
+      });
+
+      if (!pdf?.filePath) {
+        throw new Error('PDF generation failed');
+      }
+
+      const sharePath = `${RNFS.CachesDirectoryPath}/saree_assignment.pdf`;
+      await RNFS.copyFile(pdf.filePath, sharePath);
+
+      await Share.open({
+        url: `file://${sharePath}`,
+        type: 'application/pdf',
+        title: 'Saree Work Report',
+      });
+    } catch (error) {
+      console.log('PDF SHARE ERROR => ', error);
+      Alert.alert('Unable to generate PDF', 'Please try again.');
+    }
+  };
+
   const grandTotal = designList.reduce(
     (sum: number, item: any) => sum + Number(item.total || 0),
     0,
@@ -567,7 +693,7 @@ const DesignMasterScreen = ({route, navigation}: any) => {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Design Master</Text>
+        <Text style={styles.headerTitle}>Design</Text>
         <Text style={styles.sareeText}>Saree : {saree?.name}</Text>
       </View>
       <ScrollView
@@ -643,7 +769,7 @@ const DesignMasterScreen = ({route, navigation}: any) => {
               )}
             />
           </View>
-          <View style={styles.totalBox}>
+          {/* <View style={styles.totalBox}>
             <Text style={styles.totalText}>
               Total : {Number(saree.quantity) * Number(designQty || 0)}
             </Text>
@@ -653,7 +779,7 @@ const DesignMasterScreen = ({route, navigation}: any) => {
             <Text style={styles.grandTotalText}>
               Grand Total : {grandTotal}
             </Text>
-          </View>
+          </View> */}
 
           <TouchableOpacity
             style={[
@@ -673,6 +799,9 @@ const DesignMasterScreen = ({route, navigation}: any) => {
             <Text style={styles.addBtnText}>
               {loading ? 'Saving...' : 'Save Design'}
             </Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.shareBtn} onPress={shareWhatsApp}>
+            <Text style={styles.shareText}>Share WhatsApp</Text>
           </TouchableOpacity>
         </View>
 

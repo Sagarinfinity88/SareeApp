@@ -51,6 +51,12 @@ export const styles = StyleSheet.create({
     borderRadius: scale(12),
     alignItems: 'center',
   },
+  pendingStatus: {
+    backgroundColor: '#E67E22',
+  },
+  completedStatus: {
+    backgroundColor: '#27AE60',
+  },
   statusText: {
     color: Colors.white,
     fontFamily: fonts.semibold,
@@ -80,6 +86,30 @@ export const styles = StyleSheet.create({
     color: Colors.white,
     fontFamily: fonts.bold,
     fontSize: moderateScale(16),
+  },
+  reportLoading: {
+    marginTop: verticalScale(20),
+  },
+  designCard: {
+    marginTop: verticalScale(10),
+    padding: verticalScale(10),
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: scale(8),
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  designImage: {
+    width: verticalScale(100),
+    height: verticalScale(100),
+    borderRadius: scale(8),
+  },
+  designMeta: {
+    marginLeft: scale(15),
+    flex: 1,
+  },
+  totalText: {
+    marginTop: verticalScale(15),
   },
   deleteBtn: {
     backgroundColor: '#E74C3C',

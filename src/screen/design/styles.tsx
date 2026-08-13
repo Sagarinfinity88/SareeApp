@@ -173,4 +173,17 @@ export const styles = StyleSheet.create({
     marginTop: 10,
     // right: 0,
   },
+  shareBtn: {
+    backgroundColor: '#25D366',
+    borderRadius: scale(14),
+    height: verticalScale(55),
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: verticalScale(16),
+  },
+  shareText: {
+    color: Colors.white,
+    fontFamily: fonts.bold,
+    fontSize: moderateScale(16),
+  },
 });

@@ -1,16 +1,16 @@
-import React, { useEffect } from 'react';
-import { View, Text, Image, StatusBar } from 'react-native';
-import { CommonActions } from '@react-navigation/native';
-import { styles } from './styles';
-import { Images } from '../../common/theme/images';
+import React, {useEffect} from 'react';
+import {View, Text, Image, StatusBar} from 'react-native';
+import {CommonActions} from '@react-navigation/native';
+import {styles} from './styles';
+import {Images} from '../../common/theme/images';
 
-const SplashScreen = ({ navigation }: any) => {
+const SplashScreen = ({navigation}: any) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       navigation.dispatch(
         CommonActions.reset({
           index: 0,
-          routes: [{ name: 'Main' }],
+          routes: [{name: 'SareeMasterScreen'}],
         }),
       );
     }, 4000);

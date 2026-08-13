@@ -46,6 +46,25 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     elevation: 3,
   },
+  sectionSpacing: {
+    marginTop: verticalScale(10),
+  },
+  loaderContainer: {
+    marginTop: verticalScale(40),
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    marginTop: verticalScale(50),
+  },
+  emptyText: {
+    color: Colors.gray,
+    fontSize: moderateScale(16),
+    fontFamily: fonts.regular,
+  },
+  listContent: {
+    paddingBottom: verticalScale(30),
+  },
   summaryLabel: {
     fontSize: moderateScale(14),
     fontFamily: fonts.medium,

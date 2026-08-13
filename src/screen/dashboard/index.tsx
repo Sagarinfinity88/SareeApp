@@ -84,41 +84,41 @@ const DashboardScreen = ({navigation}: any) => {
       screen: 'SareeMasterScreen',
       color: '#8E44AD',
     },
-    {
-      id: 3,
-      title: 'Workers',
-      image: Images.saree,
-      screen: 'WorkerMasterScreen',
-      color: '#16A085',
-    },
-    {
-      id: 4,
-      title: 'Assign Work',
-      image: Images.saree,
-      screen: 'AssignWorkScreen',
-      color: '#2980B9',
-    },
-    {
-      id: 5,
-      title: 'Pending',
-      image: Images.saree,
-      screen: 'PendingWorkScreen',
-      color: '#C0392B',
-    },
-    {
-      id: 6,
-      title: 'Completed',
-      image: Images.saree,
-      screen: 'CompletedWorkScreen',
-      color: '#27AE60',
-    },
-    {
-      id: 7,
-      title: 'Reports',
-      image: Images.saree,
-      screen: 'ReportsScreen',
-      color: '#F39C12',
-    },
+    // {
+    //   id: 3,
+    //   title: 'Workers',
+    //   image: Images.saree,
+    //   screen: 'WorkerMasterScreen',
+    //   color: '#16A085',
+    // },
+    // {
+    //   id: 4,
+    //   title: 'Assign Work',
+    //   image: Images.saree,
+    //   screen: 'AssignWorkScreen',
+    //   color: '#2980B9',
+    // },
+    // {
+    //   id: 5,
+    //   title: 'Pending',
+    //   image: Images.saree,
+    //   screen: 'PendingWorkScreen',
+    //   color: '#C0392B',
+    // },
+    // {
+    //   id: 6,
+    //   title: 'Completed',
+    //   image: Images.saree,
+    //   screen: 'CompletedWorkScreen',
+    //   color: '#27AE60',
+    // },
+    // {
+    //   id: 7,
+    //   title: 'Reports',
+    //   image: Images.saree,
+    //   screen: 'ReportsScreen',
+    //   color: '#F39C12',
+    // },
   ];
 
   const navigateScreen = screen => {
@@ -127,21 +127,21 @@ const DashboardScreen = ({navigation}: any) => {
         navigation.navigate('Sarees', {screen});
         break;
 
-      case 'AssignWorkScreen':
-        navigation.navigate('Assign', {screen});
-        break;
+      // case 'AssignWorkScreen':
+      //   navigation.navigate('Assign', {screen});
+      //   break;
 
-      case 'PendingWorkScreen':
-      case 'CompletedWorkScreen':
-        navigation.navigate('Work', {screen});
-        break;
+      // case 'PendingWorkScreen':
+      // case 'CompletedWorkScreen':
+      //   navigation.navigate('Work', {screen});
+      //   break;
 
-      case 'WorkerMasterScreen':
-        navigation.navigate('More', {screen});
-        break;
-      case 'ReportsScreen':
-        navigation.navigate('More', {screen});
-        break;
+      // case 'WorkerMasterScreen':
+      //   navigation.navigate('More', {screen});
+      //   break;
+      // case 'ReportsScreen':
+      //   navigation.navigate('More', {screen});
+      //   break;
       default:
         navigation.navigate('Dashboard');
     }

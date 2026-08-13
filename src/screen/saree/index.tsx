@@ -277,6 +277,7 @@ import {
   ActivityIndicator,
   PermissionsAndroid,
   Platform,
+  BackHandler,
 } from 'react-native';
 import {Colors} from '../../common/theme/colors';
 import {verticalScale} from '../../common/theme/responsive';
@@ -295,7 +296,7 @@ const SareeMasterScreen = ({navigation}: any) => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [quantity, setQuantity] = useState('');
   useBackHandler(() => {
-    navigation.navigate('Dashboard');
+    BackHandler.exitApp();
     return true;
   });
 
@@ -413,7 +414,12 @@ const SareeMasterScreen = ({navigation}: any) => {
         Alert.alert('Please enter saree name');
         return;
       }
+      const qty = Number(quantity);
 
+      if (!Number.isInteger(qty)) {
+        Alert.alert('Please enter a whole number only');
+        return;
+      }
       if (!image) {
         Alert.alert('Please upload saree image');
         return;
@@ -545,7 +551,7 @@ const SareeMasterScreen = ({navigation}: any) => {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Saree Master</Text>
+        <Text style={styles.headerTitle}>Saree</Text>
       </View>
       <View
         style={{
